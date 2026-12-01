@@ -35,7 +35,7 @@ export function UserEditor({ user, entities, departments, roles, isSelf }: UserE
     jobTitle: user?.jobTitle ?? "",
     phone: user?.phone ?? "",
     departmentId: user?.departmentId ?? "",
-    canEditProfile: user?.canEditProfile ?? false,
+    canEditProfile: true,
     entityIds: user?.entityIds ?? (entities.length === 1 ? [entities[0]!.id] : []),
   });
   // role grants: roleId -> scope ("" = all of the user's entities, or entityId)
@@ -112,9 +112,6 @@ export function UserEditor({ user, entities, departments, roles, isSelf }: UserE
                 ))}
               </Select>
             </Field>
-            <div className="flex items-end">
-              <Checkbox checked={form.canEditProfile} onChange={(e) => setForm({ ...form, canEditProfile: e.target.checked })} label="User may edit own name and job title" />
-            </div>
           </div>
         </Card>
 

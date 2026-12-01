@@ -61,9 +61,20 @@ and procedures are supplied:
 5. Tick **Configured** on the PAVE entity.
 If PAVE's form needs fields the Imperial EdTech form does not have, that requires a development change.
 
+### Invoice settings
+Each entity has an **Invoices** section: billing email (shown as the sender and used for client
+replies), billing phone, invoice number format (default `{CODE}-INV-{YEAR}-{SEQ}`), default payment
+terms in days, the bank/payment details printed on every invoice, and default notes. Fill these in
+before issuing the first invoice. The entity address and legal name appear in the invoice "From" block.
+
 ## 7. Roles & permissions
 The matrix shows which permissions each role grants. Only System Administrators may change it; every
 change is audited. The System Administrator role must keep `admin.roles`.
+
+Two invoice permissions exist: **invoice.view** (see invoices) and **invoice.manage** (create, issue,
+send, mark paid, void). By default Finance Manager and System Administrator have both; Chief of Staff
+and Finance / Reporting Viewer can view. Profile editing (name, job title, phone, photo) is open to
+every user.
 
 ## 8. Audit log
 Administration → Audit log lists every significant action (PR lifecycle, approvals, uploads,

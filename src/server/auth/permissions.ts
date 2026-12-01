@@ -19,6 +19,8 @@ export const PERMISSIONS = {
   "admin.roles": "Manage roles and permissions",
   "admin.settings": "Manage system settings",
   "audit.view": "View the audit log",
+  "invoice.view": "View client invoices",
+  "invoice.manage": "Create, issue, send and record payment of client invoices",
 } as const;
 
 export type PermissionKey = keyof typeof PERMISSIONS;
@@ -42,16 +44,16 @@ export const ROLE_DEFAULTS: Record<string, { name: string; description: string; 
   FINANCE_MANAGER: {
     name: "Finance Manager",
     description: "Level 2 financial review",
-    permissions: ["approval.act", "pr.view_payment_details", "report.view", "report.export"],
+    permissions: ["approval.act", "pr.view_payment_details", "report.view", "report.export", "invoice.view", "invoice.manage"],
   },
   CHIEF_OF_STAFF: {
     name: "Chief of Staff",
     description: "Final (Level 3) approval",
-    permissions: ["approval.act", "pr.view_payment_details", "pr.view_all", "report.view", "report.export"],
+    permissions: ["approval.act", "pr.view_payment_details", "pr.view_all", "report.view", "report.export", "invoice.view"],
   },
   FINANCE_VIEWER: {
     name: "Finance / Reporting Viewer",
     description: "Read-only access to purchase requests and financial reports",
-    permissions: ["pr.view_all", "report.view", "report.export"],
+    permissions: ["pr.view_all", "report.view", "report.export", "invoice.view"],
   },
 };

@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { AlertCircle, ArrowDownRight, ArrowRight, ArrowUpRight, Banknote, Bell, CheckCircle2, ClipboardCheck, Clock, FileStack, Hourglass, Plus, Send, Tag, Timer } from "lucide-react";
+import { AlertCircle, ArrowDownRight, ArrowRight, ArrowUpRight, Banknote, Bell, CheckCircle2, ClipboardCheck, Clock, FileStack, Hourglass, Plus, ReceiptText, Send, Tag, Timer } from "lucide-react";
 import { requireActor } from "@/server/auth/session";
 import { entitiesWith } from "@/server/auth/actor";
 import { db } from "@/server/db";
 import { getDashboard } from "@/server/services/dashboard";
-import { Card, CardHeader, EmptyState, LinkButton, StatusBadge } from "@/components/ui";
+import { invoiceStats, listInvoices } from "@/server/services/invoices";
+import { InvoiceChart } from "@/components/charts/invoice-chart";
+import { INVOICE_STATUS_LABEL, INVOICE_STATUS_TONE } from "@/lib/invoice-math";
+import { Badge, Card, CardHeader, EmptyState, LinkButton, StatusBadge } from "@/components/ui";
 import { AreaTrend } from "@/components/charts/area-trend";
 import { Sparkline } from "@/components/charts/sparkline";
 import { StatusDonut, type DonutSlice } from "@/components/charts/status-donut";
@@ -82,7 +85,13 @@ function Kpi({ icon, label, value, sub, delta, spark, color, unit, href }: { ico
 
 export default async function DashboardPage() {
   const actor = await requireActor();
-  const d = await getDashboard(db, actor);
+  const canSeeInvoices = entitiesWith(actor, "invoice.view").length > 0;
+  const canInvoice = entitiesWith(actor, "invoice.manage").length > 0;
+  const [d, inv, recentInvoices] = await Promise.all([
+    getDashboard(db, actor),
+    canSeeInvoices ? invoiceStats(db, actor) : Promise.resolve(null),
+    canSeeInvoices ? listInvoices(db, actor, {}).then((r) => r.filter((i) => i.status !== "DRAFT").slice(0, 5)) : Promise.resolve([]),
+  ]);
   const isApprover = entitiesWith(actor, "approval.act").length > 0;
   const canCreate = entitiesWith(actor, "pr.create").length > 0;
   const multiEntity = actor.entityIds.length > 1;
@@ -236,6 +245,77 @@ export default async function DashboardPage() {
           unit="days"
         />
       </div>
+
+      {inv && (
+        <Card className="mt-4 overflow-hidden">
+          <CardHeader
+            title={
+              <span className="flex items-center gap-2">
+                <ReceiptText className="h-4 w-4 text-brand-500" /> Invoicing
+              </span>
+            }
+            description={`Client invoices · amounts in ${inv.currency} unless shown`}
+            actions={
+              <div className="flex items-center gap-2">
+                {canInvoice && (
+                  <LinkButton href="/invoices/new" size="sm">
+                    <Plus className="h-4 w-4" /> New invoice
+                  </LinkButton>
+                )}
+                <Link href="/invoices" className="text-xs font-medium text-brand-700 hover:underline">
+                  View all
+                </Link>
+              </div>
+            }
+          />
+          <div className="grid gap-0 divide-y divide-slate-200 lg:grid-cols-[260px_minmax(0,1fr)_minmax(0,1fr)] lg:divide-x lg:divide-y-0">
+            <dl className="grid grid-cols-2 gap-4 p-5 lg:grid-cols-1">
+              {[
+                { label: "Outstanding", m: inv.outstanding, sub: `${inv.unpaidCount} unpaid`, href: "/invoices?status=UNPAID", tone: "text-amber-600" },
+                { label: "Overdue", m: inv.overdue, sub: `${inv.overdueCount} past due`, href: "/invoices?status=OVERDUE", tone: "text-red-600" },
+                { label: "Paid this month", m: inv.paidThisMonth, sub: "Recorded payments", href: "/invoices?status=PAID", tone: "text-emerald-600" },
+              ].map((x) => (
+                <Link key={x.label} href={x.href} className="block rounded-md hover:bg-slate-50">
+                  <dt className="text-xs text-slate-500">{x.label}</dt>
+                  <dd className={cn("text-lg font-semibold", x.tone)}>
+                    <MoneyLines m={x.m} compact empty={`${inv.currency} 0`} />
+                  </dd>
+                  <dd className="text-[11px] text-slate-500">{x.sub}</dd>
+                </Link>
+              ))}
+            </dl>
+            <div className="p-5">
+              <p className="mb-2 text-xs font-medium text-slate-600">Invoiced vs paid · last 6 months</p>
+              <InvoiceChart data={inv.months} currency={inv.currency} />
+            </div>
+            <div>
+              <p className="px-5 pt-5 pb-2 text-xs font-medium text-slate-600">Recent invoices</p>
+              {recentInvoices.length === 0 ? (
+                <EmptyState icon={<ReceiptText className="h-6 w-6" />} title="No invoices issued yet" />
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {recentInvoices.map((i) => (
+                    <li key={i.id}>
+                      <Link href={`/invoices/${i.id}`} className="flex items-center gap-3 px-5 py-2.5 hover:bg-slate-50">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-slate-900">
+                            <span className="text-brand-700">{i.invoiceNumber}</span> · {i.clientName}
+                          </p>
+                          <p className="text-[11px] text-slate-500">Due {fmtDate(i.dueDate)}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs font-semibold whitespace-nowrap text-slate-900">{formatCompactMoney(i.total.toString(), i.currency)}</p>
+                          <Badge tone={INVOICE_STATUS_TONE[i.displayStatus]}>{INVOICE_STATUS_LABEL[i.displayStatus]}</Badge>
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">

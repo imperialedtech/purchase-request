@@ -1,39 +1,16 @@
 import { NextResponse } from "next/server";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { db } from "@/server/db";
 import { getActor } from "@/server/auth/session";
 import { getRequestForActor } from "@/server/services/requests";
 import { getSettings } from "@/server/services/admin";
 import { audit } from "@/server/services/audit";
-import { getObject } from "@/server/storage";
+import { loadLogo } from "@/server/pdf/logo";
 import { contentDisposition, errorResponse } from "@/server/http";
 import { PrDocument, type PrPdfData } from "@/server/pdf/pr-document";
 import { totalsByCurrency } from "@/lib/money";
 
 export const runtime = "nodejs";
-
-async function loadLogo(entity: { code: string; logoKey: string | null }): Promise<{ logo: PrPdfData["logo"]; onDark: boolean }> {
-  if (entity.logoKey) {
-    try {
-      const data = await getObject(entity.logoKey);
-      const format = data[0] === 0x89 ? "png" : "jpg";
-      return { logo: { data, format }, onDark: false };
-    } catch {
-      /* fall through */
-    }
-  }
-  if (entity.code === "IET") {
-    try {
-      const data = await readFile(path.join(process.cwd(), "public/brand/iet-logo-white.png"));
-      return { logo: { data, format: "png" }, onDark: true };
-    } catch {
-      /* no logo */
-    }
-  }
-  return { logo: null, onDark: true };
-}
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const actor = await getActor();

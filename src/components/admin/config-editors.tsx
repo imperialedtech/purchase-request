@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Loader2, Mail, Plus, Save, Trash2, Upload } from "lucide-react";
-import { Alert, Badge, Button, Card, CardHeader, Checkbox, Field, Input, Select } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardHeader, Checkbox, Field, Input, Select, Textarea } from "@/components/ui";
 import { createRoleAction, saveEntityAction, saveSettingsAction, saveWorkflowAction, sendTestEmailAction, setRolePermissionsAction } from "@/app/actions/admin";
 import { STATUS_LABEL } from "@/lib/status";
 
@@ -183,6 +183,12 @@ type EntityForm = {
   allowSelfApproval: boolean;
   emailNotifications: boolean;
   pdfFooterText: string;
+  email: string;
+  phone: string;
+  invoiceNumberFormat: string;
+  invoiceDueDays: number;
+  invoicePaymentDetails: string;
+  invoiceNotes: string;
   isActive: boolean;
   isConfigured: boolean;
   hasLogo?: boolean;
@@ -250,6 +256,29 @@ export function EntityEditor({ initial }: { initial: EntityForm }) {
         <Field label="PDF footer text">
           <Input value={f.pdfFooterText} onChange={(e) => setF({ ...f, pdfFooterText: e.target.value })} maxLength={300} />
         </Field>
+        <fieldset className="space-y-4 rounded-lg border border-slate-200 p-4">
+          <legend className="px-1 text-sm font-semibold text-slate-900">Invoices</legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Billing email (shown as From, replies go here)">
+              <Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} maxLength={200} />
+            </Field>
+            <Field label="Billing phone">
+              <Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} maxLength={40} />
+            </Field>
+            <Field label="Invoice number format" hint={`Preview: ${f.invoiceNumberFormat.replace("{CODE}", f.code || "CODE").replace("{YEAR}", String(new Date().getFullYear())).replace("{SEQ}", "1".padStart(f.sequencePadding, "0"))}`}>
+              <Input value={f.invoiceNumberFormat} onChange={(e) => setF({ ...f, invoiceNumberFormat: e.target.value })} maxLength={60} />
+            </Field>
+            <Field label="Default payment terms (days)">
+              <Input type="number" min={0} max={365} value={f.invoiceDueDays} onChange={(e) => setF({ ...f, invoiceDueDays: Number(e.target.value) })} />
+            </Field>
+          </div>
+          <Field label="Payment details printed on invoices" hint="Bank name, account name and number, sort code">
+            <Textarea rows={3} value={f.invoicePaymentDetails} onChange={(e) => setF({ ...f, invoicePaymentDetails: e.target.value })} maxLength={1000} />
+          </Field>
+          <Field label="Default notes / terms on new invoices">
+            <Textarea rows={2} value={f.invoiceNotes} onChange={(e) => setF({ ...f, invoiceNotes: e.target.value })} maxLength={2000} />
+          </Field>
+        </fieldset>
         <div className="flex flex-wrap gap-6">
           <Checkbox checked={f.isActive} onChange={(e) => setF({ ...f, isActive: e.target.checked })} label="Active" />
           <Checkbox checked={f.isConfigured} onChange={(e) => setF({ ...f, isConfigured: e.target.checked })} label="Configured — users may raise purchase requests" />

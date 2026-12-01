@@ -4,6 +4,7 @@ import { db } from "@/server/db";
 import { awaitingMyApprovalWhere } from "@/server/services/visibility";
 import { AppShell, type NavItem } from "@/components/layout/app-shell";
 import { ADMIN_SECTIONS } from "@/lib/admin-sections";
+import { avatarUrl } from "@/lib/avatar";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const actor = await requireActor();
@@ -21,15 +22,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/requests", label: "Purchase Requests", icon: "requests" },
     ...(canCreate ? [{ href: "/my-requests", label: "My Requests", icon: "mine" } as NavItem] : []),
     ...(isApprover ? [{ href: "/approvals", label: "Approvals", icon: "approvals", badge: awaiting } as NavItem] : []),
+    ...(entitiesWith(actor, "invoice.view").length ? [{ href: "/invoices", label: "Invoices", icon: "invoices" } as NavItem] : []),
     { href: "/messages", label: "Messages", icon: "messages", badge: unreadMessages },
     ...(can(actor, "report.view") ? [{ href: "/reports", label: "Reports", icon: "reports" } as NavItem] : []),
     { href: "/notifications", label: "Notifications", icon: "notifications", badge: unread },
     ...(adminPages.length ? [{ href: "/admin", label: "Administration", icon: "admin", children: [{ href: "/admin", label: "Overview" }, ...adminPages] } as NavItem] : []),
-    { href: "/settings", label: "Settings", icon: "settings" },
+    { href: "/profile", label: "My profile", icon: "settings" },
   ];
 
   return (
-    <AppShell nav={nav} unread={unread} canCreate={canCreate} user={{ name: actor.name, email: actor.email, jobTitle: actor.jobTitle, roles: actor.grants.map((g) => g.roleName) }}>
+    <AppShell nav={nav} unread={unread} canCreate={canCreate} user={{ id: actor.id, name: actor.name, email: actor.email, jobTitle: actor.jobTitle, roles: actor.grants.map((g) => g.roleName), avatarUrl: avatarUrl(actor.id, actor.avatarKey) }}>
       {children}
     </AppShell>
   );

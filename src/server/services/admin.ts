@@ -151,13 +151,23 @@ export async function updateOwnProfile(tx: Tx, actor: Actor, input: { name: stri
   const u = await tx.user.findUnique({ where: { id: actor.id } });
   if (!u) throw notFound();
   const phone = z.string().trim().max(40).parse(input.phone ?? "");
-  const data: { phone: string | null; name?: string; jobTitle?: string | null } = { phone: phone || null };
-  if (u.canEditProfile) {
-    data.name = z.string().trim().min(2).max(120).parse(input.name);
-    data.jobTitle = z.string().trim().max(120).parse(input.jobTitle) || null;
-  }
+  // Everyone may edit their own name and job title; submitted PRs keep the initiator snapshot.
+  const data = {
+    phone: phone || null,
+    name: z.string().trim().min(2, "Enter your full name").max(120).parse(input.name),
+    jobTitle: z.string().trim().max(120).parse(input.jobTitle ?? "") || null,
+  };
   await tx.user.update({ where: { id: actor.id }, data });
   await audit(tx, { actor, action: "PROFILE_UPDATED", targetType: "User", targetId: actor.id, summary: `${u.email} updated their profile`, before: { name: u.name, jobTitle: u.jobTitle, phone: u.phone }, after: data });
+}
+
+/** Sets (or clears, with null) the actor's own profile photo. Returns the previous key so the caller can delete the file. */
+export async function setOwnAvatar(tx: Tx, actor: Actor, key: string | null) {
+  const u = await tx.user.findUnique({ where: { id: actor.id }, select: { avatarKey: true, email: true } });
+  if (!u) throw notFound();
+  await tx.user.update({ where: { id: actor.id }, data: { avatarKey: key } });
+  await audit(tx, { actor, action: key ? "PROFILE_PHOTO_UPDATED" : "PROFILE_PHOTO_REMOVED", targetType: "User", targetId: actor.id, summary: `${u.email} ${key ? "updated" : "removed"} their profile photo` });
+  return u.avatarKey;
 }
 
 // ───────────────────────────── Departments & categories ─────────────────────────────
@@ -322,6 +332,12 @@ export const entitySchema = z.object({
   allowSelfApproval: z.boolean(),
   emailNotifications: z.boolean(),
   pdfFooterText: z.string().trim().max(300).optional().default(""),
+  email: z.union([z.literal(""), z.string().trim().email("Enter a valid email")]).optional().default(""),
+  phone: z.string().trim().max(40).optional().default(""),
+  invoiceNumberFormat: z.string().trim().max(60).refine((v) => v.includes("{SEQ}"), "Format must include {SEQ}").optional().default("{CODE}-INV-{YEAR}-{SEQ}"),
+  invoiceDueDays: z.number().int().min(0).max(365).optional().default(14),
+  invoicePaymentDetails: z.string().trim().max(1000).optional().default(""),
+  invoiceNotes: z.string().trim().max(2000).optional().default(""),
   isActive: z.boolean(),
   isConfigured: z.boolean(),
 });
@@ -329,13 +345,24 @@ export const entitySchema = z.object({
 export async function saveEntity(tx: Tx, actor: Actor, id: string | null, raw: z.input<typeof entitySchema>) {
   const input = entitySchema.parse(raw);
   if (!input.allowedCurrencies.includes(input.defaultCurrency)) throw invalid("Default currency must be one of the allowed currencies");
-  const data = { ...input, legalName: input.legalName || null, address: input.address || null, pdfFooterText: input.pdfFooterText || null };
+  const data = {
+    ...input,
+    legalName: input.legalName || null,
+    address: input.address || null,
+    pdfFooterText: input.pdfFooterText || null,
+    email: input.email || null,
+    phone: input.phone || null,
+    invoicePaymentDetails: input.invoicePaymentDetails || null,
+    invoiceNotes: input.invoiceNotes || null,
+  };
   if (id) {
     assertCan(actor, "admin.entities", id);
     const before = await tx.entity.findUnique({ where: { id } });
     if (!before) throw notFound();
     if (before.code !== input.code && (await tx.purchaseRequest.count({ where: { entityId: id, prNumber: { not: null } } })) > 0)
       throw invalid("The entity code cannot change after PR numbers have been issued");
+    if (before.code !== input.code && (await tx.invoice.count({ where: { entityId: id, invoiceNumber: { not: null } } })) > 0)
+      throw invalid("The entity code cannot change after invoice numbers have been issued");
     const e = await tx.entity.update({ where: { id }, data });
     await audit(tx, { actor, action: "ENTITY_SETTINGS_CHANGED", targetType: "Entity", targetId: id, entityId: id, summary: `Entity ${e.code} settings updated`, before, after: e });
     return e;

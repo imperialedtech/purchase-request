@@ -23,7 +23,17 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 type EmailAction = { label: string; href: string; tone?: "red" | "green" };
 
-export async function sendEmail(opts: { to: string; subject: string; lines: [string, string][]; intro: string; link?: string; actions?: EmailAction[] }) {
+export async function sendEmail(opts: {
+  to: string;
+  subject: string;
+  lines: [string, string][];
+  intro: string;
+  link?: string;
+  actions?: EmailAction[];
+  attachments?: { filename: string; content: Buffer; contentType: string }[];
+  replyTo?: string;
+  footer?: string;
+}) {
   const t = getTransport();
   if (!t) return false;
   const actions: EmailAction[] = opts.actions ?? (opts.link ? [{ label: "Open purchase request", href: opts.link }] : []);
@@ -37,8 +47,8 @@ export async function sendEmail(opts: { to: string; subject: string; lines: [str
 <p style="color:#0f172a">${esc(opts.intro)}</p>
 <table style="font-size:14px;border-collapse:collapse">${rows}</table>
 ${buttons ? `<p style="margin-top:18px">${buttons}</p>` : ""}
-<p style="color:#94a3b8;font-size:12px">Internal Purchase Request &amp; Approval System — automated message. You will be asked to sign in before any action is taken.</p></div>`;
+<p style="color:#94a3b8;font-size:12px">${esc(opts.footer ?? "Internal Purchase Request & Approval System — automated message. You will be asked to sign in before any action is taken.")}</p></div>`;
   const text = [opts.intro, "", ...opts.lines.map(([k, v]) => `${k}: ${v}`), "", ...actions.map((a) => `${a.label}: ${a.href}`)].join("\n");
-  await t.sendMail({ from: process.env.SMTP_FROM, to: opts.to, subject: opts.subject, text, html });
+  await t.sendMail({ from: process.env.SMTP_FROM, to: opts.to, replyTo: opts.replyTo, subject: opts.subject, text, html, attachments: opts.attachments });
   return true;
 }

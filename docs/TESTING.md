@@ -7,7 +7,7 @@ To start from a clean test database, drop it manually (e.g. `DROP DATABASE ipram
 recreated on the next run. Never point `TEST_DATABASE_URL` at production; the script refuses to run
 if it equals `DATABASE_URL`.
 
-## Coverage (64 tests)
+## Coverage (74 tests)
 
 **PR (tests/requests.test.ts)** — decimal line/PR totals; totals kept per currency; create draft with
 initiator from the authenticated profile; edit draft with server-side recalculation (client-supplied
@@ -39,6 +39,14 @@ messages; people without access (other employees, other entities) cannot read, p
 conversation; anyone who joins is notified; unread counts clear when the chat is opened; empty
 messages rejected; dashboard KPIs (approved this month, value, turnaround, approval rate) and the
 per-stage pipeline.
+
+**Invoices & profile (tests/invoices.test.ts)** — discount-then-tax maths rounded to kobo; drafts
+get no number; issuing assigns sequential `IET-INV-YYYY-NNNN` numbers and **8 concurrent issues get
+unique numbers**; issued invoices cannot be edited or deleted; paid/void transitions; invalid input
+(no items, due before issue, discount above subtotal, disallowed currency, zero quantity); employees
+cannot see or create invoices, viewers can see but not change, other entities are isolated; overdue
+status and outstanding totals; DB rejects inconsistent line totals and issued invoices without a
+number; PDF renders; every user can edit their own name/job title/phone and set or clear a photo.
 
 ## Manual / browser verification performed
 Sign-in; dashboard with live data and charts; 5-step form with auto-save, attachments (valid upload

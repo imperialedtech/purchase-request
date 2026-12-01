@@ -5,20 +5,20 @@ import { Loader2 } from "lucide-react";
 import { changePasswordAction, updateProfileAction } from "@/app/actions/auth";
 import { Alert, Button, Field, Input } from "@/components/ui";
 
-export function ProfileForm({ name, jobTitle, phone, canEdit }: { name: string; jobTitle: string; phone: string; canEdit: boolean }) {
+export function ProfileForm({ name, jobTitle, phone }: { name: string; jobTitle: string; phone: string }) {
   const [state, action, pending] = useActionState(updateProfileAction, null);
   return (
     <form action={action} className="space-y-4">
       {state && <Alert tone={state.ok ? "green" : "red"}>{state.ok ? state.message : state.error}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Full name" hint={canEdit ? undefined : "Managed by your administrator"}>
-          <Input name="name" defaultValue={name} disabled={!canEdit} required />
+        <Field label="Full name" required>
+          <Input name="name" defaultValue={name} required minLength={2} maxLength={120} autoComplete="name" />
         </Field>
-        <Field label="Job title" hint={canEdit ? undefined : "Managed by your administrator"}>
-          <Input name="jobTitle" defaultValue={jobTitle} disabled={!canEdit} />
+        <Field label="Job title">
+          <Input name="jobTitle" defaultValue={jobTitle} maxLength={120} autoComplete="organization-title" />
         </Field>
         <Field label="Phone">
-          <Input name="phone" defaultValue={phone} maxLength={40} />
+          <Input name="phone" type="tel" defaultValue={phone} maxLength={40} autoComplete="tel" />
         </Field>
       </div>
       <Button type="submit" disabled={pending}>

@@ -12,7 +12,7 @@ import { storageDriver, supabaseUrl } from "./env";
 //   "supabase" — a PRIVATE Supabase Storage bucket accessed with the service-role key, server-side
 //                only (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_STORAGE_BUCKET). Required on Vercel.
 
-type Folder = "attachments" | "logos";
+type Folder = "attachments" | "logos" | "avatars";
 
 function driver() {
   return storageDriver();

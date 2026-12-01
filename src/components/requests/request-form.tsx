@@ -290,7 +290,7 @@ export function RequestForm({ entities, initiator, existing, maxUploadMb }: Requ
             <div className="space-y-6">
               <section>
                 <h3 className="text-sm font-semibold text-slate-900">Section 1 — Initiator</h3>
-                <p className="mt-0.5 text-xs text-slate-500">Taken from your authenticated profile{initiator.canEditProfile ? "; update it in Settings" : "; contact the administrator to change it"}.</p>
+                <p className="mt-0.5 text-xs text-slate-500">Taken from your profile; you can update it in My profile.</p>
                 <dl className="mt-3 grid gap-3 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <dt className="text-xs text-slate-500">Requestor name</dt>

@@ -13,8 +13,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   turbopack: { root: process.cwd() },
-  // the default logo is read from disk when rendering PR PDFs
-  outputFileTracingIncludes: { "/api/requests/[id]/pdf": ["./public/brand/**"] },
+  // the default logo is read from disk when rendering PR and invoice PDFs (the invoice page emails one)
+  outputFileTracingIncludes: {
+    "/api/requests/[id]/pdf": ["./public/brand/**"],
+    "/api/invoices/[id]/pdf": ["./public/brand/**"],
+    "/invoices/[id]": ["./public/brand/**"],
+  },
   serverExternalPackages: ["@react-pdf/renderer", "exceljs", "bcryptjs", "nodemailer"],
   experimental: {
     serverActions: { bodySizeLimit: "2mb" },

@@ -8,7 +8,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   url       = env("DATABASE_URL") // pooled connection used by the app
   directUrl = env("DIRECT_URL") // direct/session connection used by migrations
 }
@@ -66,32 +66,40 @@ enum TokenPurpose {
 // ─────────────────────────────── Entities ───────────────────────────────
 
 model Entity {
-  id                String       @id @default(uuid()) @db.Uuid
-  code              String       @unique // e.g. IET, PAVE
-  name              String
-  legalName         String?
-  address           String?
-  logoKey           String?      // storage key of uploaded logo
-  prNumberFormat    String       @default("{CODE}-PR-{YEAR}-{SEQ}")
-  sequencePadding   Int          @default(4)
-  currencyMode      CurrencyMode @default(SINGLE)
-  defaultCurrency   String       @default("NGN")
-  allowedCurrencies String[]     @default(["NGN", "USD", "EUR", "GBP"])
-  allowSelfApproval Boolean      @default(false)
-  emailNotifications Boolean     @default(true)
-  pdfFooterText     String?
-  isActive          Boolean      @default(true)
-  isConfigured      Boolean      @default(false) // false until form/workflow is supplied (e.g. PAVE)
-  createdAt         DateTime     @default(now())
-  updatedAt         DateTime     @updatedAt
+  id                    String       @id @default(uuid()) @db.Uuid
+  code                  String       @unique // e.g. IET, PAVE
+  name                  String
+  legalName             String?
+  address               String?
+  logoKey               String? // storage key of uploaded logo
+  prNumberFormat        String       @default("{CODE}-PR-{YEAR}-{SEQ}")
+  sequencePadding       Int          @default(4)
+  currencyMode          CurrencyMode @default(SINGLE)
+  defaultCurrency       String       @default("NGN")
+  allowedCurrencies     String[]     @default(["NGN", "USD", "EUR", "GBP"])
+  allowSelfApproval     Boolean      @default(false)
+  emailNotifications    Boolean      @default(true)
+  pdfFooterText         String?
+  email                 String? // shown in the "From" block of invoices
+  phone                 String?
+  invoiceNumberFormat   String       @default("{CODE}-INV-{YEAR}-{SEQ}")
+  invoiceDueDays        Int          @default(14)
+  invoicePaymentDetails String? // bank details printed on invoices
+  invoiceNotes          String? // default notes / terms on new invoices
+  isActive              Boolean      @default(true)
+  isConfigured          Boolean      @default(false) // false until form/workflow is supplied (e.g. PAVE)
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
 
-  departments Department[]
-  categories  Category[]
-  workflows   ApprovalWorkflow[]
-  members     UserEntity[]
-  roleGrants  UserRole[]
-  requests    PurchaseRequest[]
-  sequences   PrNumberSequence[]
+  departments      Department[]
+  categories       Category[]
+  workflows        ApprovalWorkflow[]
+  members          UserEntity[]
+  roleGrants       UserRole[]
+  requests         PurchaseRequest[]
+  sequences        PrNumberSequence[]
+  invoices         Invoice[]
+  invoiceSequences InvoiceNumberSequence[]
 
   @@map("entities")
 }
@@ -119,7 +127,7 @@ model Category {
   name             String
   description      String?
   level1ApproverId String?  @db.Uuid // functional responsible (e.g. Purchasing Officer, System Administrator)
-  level1Label      String?  // display label for the functional responsible, e.g. "Purchasing Officer"
+  level1Label      String? // display label for the functional responsible, e.g. "Purchasing Officer"
   isActive         Boolean  @default(true)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
@@ -135,29 +143,30 @@ model Category {
 // ─────────────────────────────── Users & access ───────────────────────────────
 
 model User {
-  id                 String    @id @default(uuid()) @db.Uuid
-  email              String    @unique
-  name               String
-  jobTitle           String?
-  phone              String?
-  departmentId       String?   @db.Uuid
-  passwordHash       String?
-  isActive           Boolean   @default(true)
-  canEditProfile     Boolean   @default(false) // allows editing own name/job title
-  failedLoginCount   Int       @default(0)
-  lockedUntil        DateTime?
-  lastLoginAt        DateTime?
-  passwordChangedAt  DateTime?
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  id                String    @id @default(uuid()) @db.Uuid
+  email             String    @unique
+  name              String
+  jobTitle          String?
+  phone             String?
+  departmentId      String?   @db.Uuid
+  passwordHash      String?
+  isActive          Boolean   @default(true)
+  canEditProfile    Boolean   @default(true) // allows editing own name/job title
+  avatarKey         String? // storage key of the profile photo
+  failedLoginCount  Int       @default(0)
+  lockedUntil       DateTime?
+  lastLoginAt       DateTime?
+  passwordChangedAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  department         Department?          @relation(fields: [departmentId], references: [id])
+  department         Department?            @relation(fields: [departmentId], references: [id])
   entities           UserEntity[]
   roles              UserRole[]
   sessions           Session[]
   tokens             UserToken[]
-  requests           PurchaseRequest[]    @relation("Requester")
-  categoriesApproved Category[]           @relation("CategoryLevel1Approver")
+  requests           PurchaseRequest[]      @relation("Requester")
+  categoriesApproved Category[]             @relation("CategoryLevel1Approver")
   assignedStages     PurchaseRequestStage[] @relation("StageAssignee")
   notifications      Notification[]
 
@@ -230,13 +239,13 @@ model UserRole {
 }
 
 model Session {
-  id         String   @id @default(uuid()) @db.Uuid
-  tokenHash  String   @unique
-  userId     String   @db.Uuid
-  expiresAt  DateTime
-  ip         String?
-  userAgent  String?
-  createdAt  DateTime @default(now())
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique
+  userId    String   @db.Uuid
+  expiresAt DateTime
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -282,13 +291,13 @@ model ApprovalWorkflowStage {
   id                      String            @id @default(uuid()) @db.Uuid
   workflowId              String            @db.Uuid
   stageOrder              Int
-  name                    String            // e.g. "Functional Responsible", "Finance Manager", "Chief of Staff"
-  statusKey               PRStatus          // status a PR holds while waiting at this stage
+  name                    String // e.g. "Functional Responsible", "Finance Manager", "Chief of Staff"
+  statusKey               PRStatus // status a PR holds while waiting at this stage
   approverType            StageApproverType
   roleId                  String?           @db.Uuid
   userId                  String?           @db.Uuid
   requireCommentOnApprove Boolean           @default(false)
-  escalationHours         Int?              // optional SLA; overdue items are flagged on dashboards
+  escalationHours         Int? // optional SLA; overdue items are flagged on dashboards
 
   workflow ApprovalWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
   role     Role?            @relation(fields: [roleId], references: [id])
@@ -311,51 +320,51 @@ model PrNumberSequence {
 // ─────────────────────────────── Purchase requests ───────────────────────────────
 
 model PurchaseRequest {
-  id                    String       @id @default(uuid()) @db.Uuid
-  entityId              String       @db.Uuid
-  prNumber              String?      @unique
-  title                 String       // short summary shown in lists
-  requesterId           String       @db.Uuid
-  requesterName         String       // snapshot of initiator section
-  requesterJobTitle     String?
-  departmentId          String?      @db.Uuid
-  departmentName        String?
-  categoryId            String?      @db.Uuid
-  workflowId            String?      @db.Uuid
-  resubmitRule          ResubmitRule @default(RETURNING_STAGE)
-  comments              String       @default("") // purpose / business justification
-  paymentDetails        String?      // restricted: requester, assigned approvers, pr.view_payment_details
-  currency              String?      // single-currency PRs; null when items use several currencies
-  totalAmount           Decimal?     @db.Decimal(20, 2) // null when mixed currency
-  status                PRStatus     @default(DRAFT)
-  currentStageOrder     Int?
-  returnedFromStage     Int?
-  revision              Int          @default(0) // incremented on every (re)submission
-  requesterConfirmedAt  DateTime?
-  submittedAt           DateTime?
-  lastSubmittedAt       DateTime?
-  finalApprovedAt       DateTime?
-  finalApproverId       String?      @db.Uuid
-  finalApproverName     String?
-  rejectedAt            DateTime?
-  rejectionReason       String?
-  cancelledAt           DateTime?
-  cancelledById         String?      @db.Uuid
-  cancelReason          String?
-  createdAt             DateTime     @default(now())
-  updatedAt             DateTime     @updatedAt
+  id                   String       @id @default(uuid()) @db.Uuid
+  entityId             String       @db.Uuid
+  prNumber             String?      @unique
+  title                String // short summary shown in lists
+  requesterId          String       @db.Uuid
+  requesterName        String // snapshot of initiator section
+  requesterJobTitle    String?
+  departmentId         String?      @db.Uuid
+  departmentName       String?
+  categoryId           String?      @db.Uuid
+  workflowId           String?      @db.Uuid
+  resubmitRule         ResubmitRule @default(RETURNING_STAGE)
+  comments             String       @default("") // purpose / business justification
+  paymentDetails       String? // restricted: requester, assigned approvers, pr.view_payment_details
+  currency             String? // single-currency PRs; null when items use several currencies
+  totalAmount          Decimal?     @db.Decimal(20, 2) // null when mixed currency
+  status               PRStatus     @default(DRAFT)
+  currentStageOrder    Int?
+  returnedFromStage    Int?
+  revision             Int          @default(0) // incremented on every (re)submission
+  requesterConfirmedAt DateTime?
+  submittedAt          DateTime?
+  lastSubmittedAt      DateTime?
+  finalApprovedAt      DateTime?
+  finalApproverId      String?      @db.Uuid
+  finalApproverName    String?
+  rejectedAt           DateTime?
+  rejectionReason      String?
+  cancelledAt          DateTime?
+  cancelledById        String?      @db.Uuid
+  cancelReason         String?
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
 
-  entity      Entity                      @relation(fields: [entityId], references: [id])
-  requester   User                        @relation("Requester", fields: [requesterId], references: [id])
-  department  Department?                 @relation(fields: [departmentId], references: [id])
-  category    Category?                   @relation(fields: [categoryId], references: [id])
-  workflow    ApprovalWorkflow?           @relation(fields: [workflowId], references: [id])
-  items       PurchaseRequestItem[]
-  stages      PurchaseRequestStage[]
-  approvals   PurchaseRequestApproval[]
-  comments_   PurchaseRequestComment[]
-  attachments PurchaseRequestAttachment[]
-  revisions   PurchaseRequestRevision[]
+  entity        Entity                      @relation(fields: [entityId], references: [id])
+  requester     User                        @relation("Requester", fields: [requesterId], references: [id])
+  department    Department?                 @relation(fields: [departmentId], references: [id])
+  category      Category?                   @relation(fields: [categoryId], references: [id])
+  workflow      ApprovalWorkflow?           @relation(fields: [workflowId], references: [id])
+  items         PurchaseRequestItem[]
+  stages        PurchaseRequestStage[]
+  approvals     PurchaseRequestApproval[]
+  comments_     PurchaseRequestComment[]
+  attachments   PurchaseRequestAttachment[]
+  revisions     PurchaseRequestRevision[]
   notifications Notification[]
 
   @@index([entityId, status])
@@ -413,19 +422,19 @@ model PurchaseRequestStage {
 
 /// Immutable digital approval record (UPDATE/DELETE blocked by DB trigger).
 model PurchaseRequestApproval {
-  id         String           @id @default(uuid()) @db.Uuid
-  requestId  String           @db.Uuid
-  stageId    String           @db.Uuid
-  stageOrder Int
-  stageName  String
-  decision   ApprovalDecision
-  comment    String?
-  actorId    String           @db.Uuid
-  actorName  String
-  actorRole  String           // role / capacity in which the action was taken
+  id            String           @id @default(uuid()) @db.Uuid
+  requestId     String           @db.Uuid
+  stageId       String           @db.Uuid
+  stageOrder    Int
+  stageName     String
+  decision      ApprovalDecision
+  comment       String?
+  actorId       String           @db.Uuid
+  actorName     String
+  actorRole     String // role / capacity in which the action was taken
   actorJobTitle String?
-  revision   Int
-  createdAt  DateTime         @default(now())
+  revision      Int
+  createdAt     DateTime         @default(now())
 
   request PurchaseRequest      @relation(fields: [requestId], references: [id])
   stage   PurchaseRequestStage @relation(fields: [stageId], references: [id])
@@ -436,13 +445,13 @@ model PurchaseRequestApproval {
 }
 
 model PurchaseRequestComment {
-  id        String   @id @default(uuid()) @db.Uuid
-  requestId String   @db.Uuid
-  authorId  String   @db.Uuid
+  id         String   @id @default(uuid()) @db.Uuid
+  requestId  String   @db.Uuid
+  authorId   String   @db.Uuid
   authorName String
-  kind      String   @default("COMMENT") // COMMENT | CLARIFICATION_RESPONSE
-  body      String
-  createdAt DateTime @default(now())
+  kind       String   @default("COMMENT") // COMMENT | CLARIFICATION_RESPONSE
+  body       String
+  createdAt  DateTime @default(now())
 
   request PurchaseRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
@@ -506,21 +515,21 @@ model Notification {
 
 /// Append-only audit trail (UPDATE/DELETE blocked by DB trigger).
 model AuditLog {
-  id           String   @id @default(uuid()) @db.Uuid
-  actorId      String?  @db.Uuid
-  actorName    String?
-  action       String   // e.g. PR_CREATED, PR_SUBMITTED, PR_APPROVED, USER_ROLE_CHANGED
-  targetType   String   // PurchaseRequest, User, Workflow, Entity, Category, ...
-  targetId     String?
-  entityId     String?  @db.Uuid // business entity (IET/PAVE) affected
-  requestId    String?  @db.Uuid
-  prNumber     String?
-  summary      String
-  before       Json?
-  after        Json?
-  metadata     Json?
-  ip           String?
-  createdAt    DateTime @default(now())
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  actorName  String?
+  action     String // e.g. PR_CREATED, PR_SUBMITTED, PR_APPROVED, USER_ROLE_CHANGED
+  targetType String // PurchaseRequest, User, Workflow, Entity, Category, ...
+  targetId   String?
+  entityId   String?  @db.Uuid // business entity (IET/PAVE) affected
+  requestId  String?  @db.Uuid
+  prNumber   String?
+  summary    String
+  before     Json?
+  after      Json?
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime @default(now())
 
   @@index([requestId])
   @@index([actorId])
@@ -556,4 +565,86 @@ model StoredObject {
   createdAt DateTime @default(now())
 
   @@map("stored_objects")
+}
+
+// ───────────────────────────── Invoices (sales: Imperial EdTech → client) ─────────────────────────────
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED // unpaid; shown as Overdue once past the due date
+  PAID
+  VOID
+}
+
+model InvoiceNumberSequence {
+  entityId  String @db.Uuid
+  year      Int
+  lastValue Int    @default(0)
+
+  entity Entity @relation(fields: [entityId], references: [id])
+
+  @@id([entityId, year])
+  @@map("invoice_number_sequences")
+}
+
+model Invoice {
+  id            String        @id @default(uuid()) @db.Uuid
+  entityId      String        @db.Uuid
+  invoiceNumber String?       @unique // assigned when issued
+  status        InvoiceStatus @default(DRAFT)
+  currency      String
+  issueDate     DateTime      @db.Date
+  dueDate       DateTime      @db.Date
+  reference     String? // client PO number or other reference
+
+  clientName    String
+  clientCompany String?
+  clientEmail   String?
+  clientPhone   String?
+  clientAddress String?
+
+  subtotal  Decimal @db.Decimal(20, 2)
+  discount  Decimal @default(0) @db.Decimal(20, 2)
+  taxRate   Decimal @default(0) @db.Decimal(5, 2) // percent
+  taxAmount Decimal @db.Decimal(20, 2)
+  total     Decimal @db.Decimal(20, 2)
+
+  notes          String?
+  paymentDetails String?
+
+  createdById      String    @db.Uuid
+  createdByName    String
+  issuedAt         DateTime?
+  issuedByName     String?
+  sentAt           DateTime?
+  sentTo           String?
+  paidAt           DateTime?
+  paymentReference String?
+  markedPaidByName String?
+  voidedAt         DateTime?
+  voidReason       String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  entity Entity        @relation(fields: [entityId], references: [id])
+  items  InvoiceItem[]
+
+  @@index([entityId, status])
+  @@index([dueDate])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id          String  @id @default(uuid()) @db.Uuid
+  invoiceId   String  @db.Uuid
+  position    Int
+  description String
+  quantity    Decimal @db.Decimal(18, 3)
+  unitPrice   Decimal @db.Decimal(20, 2)
+  lineTotal   Decimal @db.Decimal(20, 2)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_items")
 }

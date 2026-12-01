@@ -19,6 +19,7 @@ export type Actor = {
   departmentId: string | null;
   departmentName: string | null;
   canEditProfile: boolean;
+  avatarKey: string | null;
   entityIds: string[];
   grants: RoleGrant[];
 };
@@ -40,7 +41,8 @@ export async function loadActor(db: DB, userId: string): Promise<Actor | null> {
     jobTitle: u.jobTitle,
     departmentId: u.departmentId,
     departmentName: u.department?.name ?? null,
-    canEditProfile: u.canEditProfile,
+    canEditProfile: true,
+    avatarKey: u.avatarKey,
     entityIds: u.entities.filter((e) => e.entity.isActive).map((e) => e.entityId),
     grants: u.roles.map((r) => ({
       roleId: r.roleId,

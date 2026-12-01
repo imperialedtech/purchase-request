@@ -61,3 +61,26 @@ itself does not post into the chat.
 ## Notifications
 The bell shows unread notifications. Click one to open the request; use *Mark all as read* to clear
 them. If email is enabled you also receive an email for each notification.
+
+## Your profile
+Click your photo (or initials) in the top-right corner and choose **Edit profile**, or click your
+name at the bottom of the sidebar. You can change your name, job title, phone number and profile
+photo (PNG, JPG or WebP, up to 2 MB), and change your password. Your name and job title fill the
+Initiator section of new purchase requests; requests you already submitted keep the details they had.
+Your sign-in email, department, entities and roles are managed by an administrator.
+
+## Invoices (Finance)
+*Invoices* in the sidebar is visible to people with invoice access (by default the Finance Manager
+and System Administrator can create invoices; the Chief of Staff and Finance viewers can see them).
+
+1. **New invoice**: enter the client (start typing to pick a previous client and fill their details),
+   the issue and due dates, currency and items. Discount and tax/VAT (%) are applied in that order and
+   the totals update as you type. Bank details and notes come from the entity settings.
+2. **Save as draft** keeps it editable with no number. **Save & issue** assigns the next number
+   (`IET-INV-2026-0001`) and locks the invoice.
+3. From the invoice page: **Send to client** emails the PDF (replies go to the entity's billing
+   email), **Download PDF**, **Print**, **Mark as paid** (date and reference) or **Void** (with a reason).
+   An unpaid invoice past its due date shows as **Overdue**.
+
+The dashboard's *Invoicing* panel shows outstanding, overdue and paid-this-month totals, a six-month
+invoiced vs paid chart and the latest invoices. Amounts in different currencies are never added together.
