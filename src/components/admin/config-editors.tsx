@@ -459,7 +459,7 @@ function TestEmailButton({ disabled }: { disabled: boolean }) {
   );
 }
 
-export function SettingsEditor({ initial, email }: { initial: { appName: string; companyName: string; supportEmail: string; pdfShowComments: boolean; overdueHighlightHours: number }; email: { configured: boolean; host: string | null; from: string | null } }) {
+export function SettingsEditor({ initial, email }: { initial: { appName: string; companyName: string; supportEmail: string; pdfShowComments: boolean; overdueHighlightHours: number }; email: { configured: boolean; host: string | null; from: string | null; links: string } }) {
   const { pending, msg, run } = useRunner();
   const [f, setF] = useState(initial);
   return (
@@ -502,6 +502,9 @@ export function SettingsEditor({ initial, email }: { initial: { appName: string;
             </p>
           )}
           <p className="text-xs text-slate-500">SMTP credentials are managed through environment variables (SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) and are never stored in the database. In-app notifications always work.</p>
+          <p className="text-xs text-slate-500">
+            Links in emails open: <span className="font-medium text-slate-800">{email.links}</span>
+          </p>
           <TestEmailButton disabled={!email.configured} />
         </div>
       </Card>

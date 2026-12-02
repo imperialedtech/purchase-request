@@ -56,6 +56,30 @@ describe("configuration fallbacks", () => {
     process.env.VERCEL_PROJECT_PRODUCTION_URL = "pr.example.com";
     expect(appUrl()).toBe("https://pr.example.com");
   });
+
+  it("builds email links from the live address, ignoring stale or malformed APP_URL values", async () => {
+    const { appUrl, CANONICAL_APP_URL } = await import("@/server/env");
+    const saved = { env: process.env.VERCEL_ENV, app: process.env.APP_URL };
+    try {
+      process.env.VERCEL_ENV = "production";
+      delete process.env.APP_URL;
+      expect(appUrl()).toBe("https://iet-pr.vercel.app");
+      process.env.APP_URL = "https://purchase-request-abc123-imperial-ed-tech.vercel.app/"; // old deployment URL → 404
+      expect(appUrl()).toBe(CANONICAL_APP_URL);
+      process.env.APP_URL = "iet-pr.vercel.app"; // missing https://
+      expect(appUrl()).toBe(CANONICAL_APP_URL);
+      process.env.APP_URL = "https://pr.imperialedtech.com/"; // a custom domain is honoured
+      expect(appUrl()).toBe("https://pr.imperialedtech.com");
+      delete process.env.VERCEL_ENV;
+      process.env.APP_URL = "\"http://localhost:3100\"";
+      expect(appUrl()).toBe("http://localhost:3100");
+    } finally {
+      process.env.VERCEL_ENV = saved.env;
+      if (saved.app === undefined) delete process.env.APP_URL;
+      else process.env.APP_URL = saved.app;
+      if (saved.env === undefined) delete process.env.VERCEL_ENV;
+    }
+  });
 });
 
 describe("direct database API lockdown", () => {

@@ -18,8 +18,32 @@ export function sessionSecret() {
   return undefined;
 }
 
+/** The live address of the system. Links in emails (approve, chat, invitations) are built from it. */
+export const CANONICAL_APP_URL = "https://iet-pr.vercel.app";
+
+function explicitAppUrl() {
+  const v = process.env.APP_URL?.trim().replace(/^["']|["']$/g, "").replace(/\/+$/, "");
+  if (!v) return null;
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.origin : null;
+  } catch {
+    return null; // e.g. "iet-pr.vercel.app" without https:// would make links relative and broken
+  }
+}
+
+/**
+ * Base URL for links in emails. In production a custom domain set in APP_URL wins; *.vercel.app
+ * values in APP_URL are ignored because deployment-specific or renamed-project addresses stop
+ * resolving (Vercel answers 404 DEPLOYMENT_NOT_FOUND), which broke "Review & approve" links.
+ */
 export function appUrl() {
-  if (process.env.APP_URL) return process.env.APP_URL.replace(/\/+$/, "");
+  const explicit = explicitAppUrl();
+  if (process.env.VERCEL_ENV === "production") {
+    if (explicit && !new URL(explicit).hostname.endsWith(".vercel.app")) return explicit;
+    return CANONICAL_APP_URL;
+  }
+  if (explicit) return explicit;
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   return "http://localhost:3000";
 }
