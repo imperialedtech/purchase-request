@@ -35,9 +35,10 @@ export async function loginAction(_: ActionResult | null, fd: FormData): Promise
   redirect(safeNext(fd.get("next")));
 }
 
-export async function logoutAction() {
+export async function logoutAction(fd?: FormData) {
   await endSession();
-  redirect("/login");
+  const next = fd instanceof FormData ? safeNext(fd.get("next")) : "/";
+  redirect(next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`);
 }
 
 export async function setPasswordAction(_: ActionResult | null, fd: FormData): Promise<ActionResult> {

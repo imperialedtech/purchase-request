@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { CheckCircle2, Circle, Clock, Download, FileText, Lock, Paperclip, Pencil, RotateCcw, Send, XCircle, Ban, AlertCircle } from "lucide-react";
 import { requireActor } from "@/server/auth/session";
 import { db } from "@/server/db";
@@ -8,6 +7,7 @@ import { AppError } from "@/server/errors";
 import { Alert, Badge, Card, CardHeader, LinkButton, StatusBadge, Table, Td, Th } from "@/components/ui";
 import { ApprovalPanel, CancelRequestButton, ReassignForm } from "@/components/requests/actions";
 import { RequestChat } from "@/components/requests/chat";
+import { RequestUnavailable } from "@/components/requests/request-unavailable";
 import { listMessages } from "@/server/services/chat";
 import { emailConfigured } from "@/server/email";
 import { formatMoney, totalsByCurrency } from "@/lib/money";
@@ -27,7 +27,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
   try {
     data = await getRequestForActor(db, actor, id);
   } catch (e) {
-    if (e instanceof AppError) notFound();
+    if (e instanceof AppError) return <RequestUnavailable actor={actor} id={id} />;
     throw e;
   }
   const { pr, caps, activeStage, paymentRestricted } = data;
