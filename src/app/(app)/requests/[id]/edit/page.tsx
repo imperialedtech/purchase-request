@@ -1,3 +1,4 @@
+import { wasRecalled } from "@/server/services/workflow";
 import { notFound, redirect } from "next/navigation";
 import { requireActor } from "@/server/auth/session";
 import { db } from "@/server/db";
@@ -23,12 +24,19 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
   if (!caps.canEdit) redirect(`/requests/${id}`);
   const entities = await getFormOptions(db, actor);
   const lastReturn = [...pr.approvals].reverse().find((a) => a.decision === "CLARIFICATION_REQUESTED");
+  const recalled = wasRecalled(pr);
   const isDraft = pr.status === "DRAFT";
   return (
     <>
       <PageHeader
         title={pr.prNumber ? `Edit ${pr.prNumber}` : "Edit draft"}
-        description={pr.status === "RETURNED" ? "This request was returned for clarification. Update it and resubmit." : "Continue your draft and submit when ready."}
+        description={
+          pr.status !== "RETURNED"
+            ? "Continue your draft and submit when ready."
+            : recalled
+              ? "You recalled this request. Make your corrections and resubmit; approval restarts at Level 1."
+              : "This request was returned for clarification. Update it and resubmit."
+        }
       />
       <RequestForm
         entities={entities}
@@ -52,7 +60,7 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
           items: pr.items.map((i) => ({ description: i.description, specifications: i.specifications, quantity: i.quantity.toString(), currency: i.currency, unitPrice: i.unitPrice.toFixed(2) })),
           attachments: pr.attachments.map((a) => ({ id: a.id, fileName: a.fileName, sizeBytes: a.sizeBytes, mimeType: a.mimeType })),
           clarification:
-            pr.status === "RETURNED" && lastReturn
+            pr.status === "RETURNED" && lastReturn && !recalled
               ? { by: lastReturn.actorName, stage: lastReturn.stageName, comment: lastReturn.comment ?? "", at: lastReturn.createdAt.toISOString() }
               : null,
         }}

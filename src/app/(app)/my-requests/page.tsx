@@ -1,7 +1,7 @@
 import { Plus } from "lucide-react";
 import { requireActor } from "@/server/auth/session";
 import { RequestList } from "@/components/requests/request-list";
-import { LinkButton, PageHeader } from "@/components/ui";
+import { LinkButton, PageHeader, Alert } from "@/components/ui";
 
 export const metadata = { title: "My requests" };
 
@@ -19,6 +19,11 @@ export default async function MyRequestsPage({ searchParams }: { searchParams: P
           </LinkButton>
         }
       />
+      {sp.deleted === "1" && (
+        <Alert tone="green" className="mb-4">
+          Draft deleted.
+        </Alert>
+      )}
       <RequestList actor={actor} sp={sp} basePath="/my-requests" mine />
     </>
   );

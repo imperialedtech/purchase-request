@@ -5,7 +5,8 @@ import { db } from "@/server/db";
 import { getRequestForActor } from "@/server/services/requests";
 import { AppError } from "@/server/errors";
 import { Alert, Badge, Card, CardHeader, LinkButton, StatusBadge, Table, Td, Th } from "@/components/ui";
-import { ApprovalPanel, CancelRequestButton, ReassignForm } from "@/components/requests/actions";
+import { ApprovalPanel, CancelRequestButton, DeleteDraftButton, RecallButton, ReassignForm } from "@/components/requests/actions";
+import { wasRecalled } from "@/server/services/workflow";
 import { RequestChat } from "@/components/requests/chat";
 import { RequestUnavailable } from "@/components/requests/request-unavailable";
 import { listMessages } from "@/server/services/chat";
@@ -108,6 +109,8 @@ export default async function RequestDetailPage({ params, searchParams }: { para
               <Download className="h-4 w-4" /> {pr.status === "APPROVED" ? "Approved PR (PDF)" : "PDF"}
             </a>
           )}
+          {caps.canRecall && <RecallButton requestId={pr.id} prNumber={pr.prNumber} />}
+          {caps.canDeleteDraft && <DeleteDraftButton requestId={pr.id} />}
           {caps.canCancel && <CancelRequestButton requestId={pr.id} />}
         </div>
       </div>
@@ -118,11 +121,18 @@ export default async function RequestDetailPage({ params, searchParams }: { para
           {activeStage.assignedUser ? ` — ${activeStage.assignedUser.name}` : activeStage.assignedRole ? ` — ${activeStage.assignedRole.name}` : ""}. You will be notified of each decision.
         </Alert>
       )}
-      {pr.status === "RETURNED" && (
-        <Alert tone="amber" title="Returned for clarification">
-          {caps.canEdit ? "Review the approver's comments in the timeline, update the request and resubmit." : "Waiting for the requestor to respond and resubmit."}
-        </Alert>
-      )}
+      {pr.status === "RETURNED" &&
+        (wasRecalled(pr) ? (
+          <Alert tone="amber" title="Recalled for editing">
+            {caps.canEdit
+              ? "Make your corrections and resubmit. Approval will restart at Level 1 so every approver sees the corrected version."
+              : "The requestor took this request back to correct it. No action is needed until it is resubmitted."}
+          </Alert>
+        ) : (
+          <Alert tone="amber" title="Returned for clarification">
+            {caps.canEdit ? "Review the approver's comments in the timeline, update the request and resubmit." : "Waiting for the requestor to respond and resubmit."}
+          </Alert>
+        ))}
       {pr.status === "REJECTED" && <Alert tone="red" title="Rejected">{pr.rejectionReason}</Alert>}
       {pr.status === "CANCELLED" && <Alert tone="amber" title={`Cancelled ${fmtDate(pr.cancelledAt)}`}>{pr.cancelReason}</Alert>}
       {pr.status === "APPROVED" && (

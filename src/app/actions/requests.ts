@@ -5,7 +5,8 @@ import { db } from "@/server/db";
 import { requireActor } from "@/server/auth/session";
 import { toActionError, type ActionResult } from "@/server/errors";
 import { saveDraftTx } from "@/server/services/requests";
-import { addCommentTx, cancelTx, decideTx, reassignTx, saveAndSubmit } from "@/server/services/workflow";
+import { addCommentTx, cancelTx, decideTx, deleteDraftTx, reassignTx, recallTx, saveAndSubmit } from "@/server/services/workflow";
+import { deleteObject } from "@/server/storage";
 import { deliverEmails } from "@/server/services/notifications";
 import { removeAttachmentTx } from "@/server/services/attachments";
 import { visibleRequestsWhere } from "@/server/services/visibility";
@@ -107,4 +108,27 @@ export async function markNotificationsReadAction(ids: string[] | "all"): Promis
   });
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+export async function deleteDraftAction(requestId: string): Promise<ActionResult> {
+  const actor = await requireActor();
+  try {
+    const keys = await db.$transaction((tx) => deleteDraftTx(tx, actor, requestId));
+    for (const k of keys) await deleteObject(k).catch(() => undefined);
+    after(undefined);
+    return { ok: true, message: "Draft deleted" };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+export async function recallAction(requestId: string, reason: string): Promise<ActionResult> {
+  const actor = await requireActor();
+  try {
+    const ids = await db.$transaction((tx) => recallTx(tx, actor, requestId, reason));
+    after(ids);
+    return { ok: true, message: "Request recalled. Edit it and resubmit; approval restarts at Level 1." };
+  } catch (e) {
+    return toActionError(e);
+  }
 }

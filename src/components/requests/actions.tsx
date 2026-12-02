@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2, MessageSquareWarning, XCircle, Ban, UserCog } from "lucide-react";
+import { CheckCircle2, Loader2, MessageSquareWarning, XCircle, Ban, UserCog, Trash2, Undo2 } from "lucide-react";
 import { Alert, Button, Field, Select, Textarea, buttonClass } from "@/components/ui";
-import { cancelAction, decideAction, reassignAction } from "@/app/actions/requests";
+import { cancelAction, decideAction, deleteDraftAction, reassignAction, recallAction } from "@/app/actions/requests";
 
 type Decision = "APPROVED" | "REJECTED" | "CLARIFICATION_REQUESTED";
 
@@ -185,5 +185,94 @@ export function ReassignForm({ requestId, stages, approvers }: { requestId: stri
         <UserCog className="h-3.5 w-3.5" /> Reassign approver
       </Button>
     </form>
+  );
+}
+
+export function DeleteDraftButton({ requestId }: { requestId: string }) {
+  const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <>
+      <Button variant="secondary" onClick={() => dialog.current?.showModal()}>
+        <Trash2 className="h-4 w-4 text-red-600" /> Delete draft
+      </Button>
+      <dialog ref={dialog} className="m-auto w-[min(94vw,440px)] rounded-lg p-0 shadow-xl">
+        <div className="space-y-3 p-5">
+          <h3 className="font-semibold text-slate-900">Delete this draft?</h3>
+          <p className="text-sm text-slate-600">The draft and its attachments will be removed permanently. It has no PR number yet, so nothing has been sent for approval. This can&apos;t be undone.</p>
+          {error && <Alert tone="red">{error}</Alert>}
+        </div>
+        <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
+          <button type="button" className={buttonClass("secondary")} onClick={() => dialog.current?.close()}>
+            Keep draft
+          </button>
+          <Button
+            variant="danger"
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                const r = await deleteDraftAction(requestId);
+                if (r.ok) {
+                  dialog.current?.close();
+                  router.push("/my-requests?deleted=1");
+                } else setError(r.error);
+              })
+            }
+          >
+            {pending && <Loader2 className="h-4 w-4 animate-spin" />} Delete draft
+          </Button>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+export function RecallButton({ requestId, prNumber }: { requestId: string; prNumber: string | null }) {
+  const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <>
+      <Button variant="secondary" onClick={() => dialog.current?.showModal()}>
+        <Undo2 className="h-4 w-4" /> Recall to edit
+      </Button>
+      <dialog ref={dialog} className="m-auto w-[min(94vw,480px)] rounded-lg p-0 shadow-xl">
+        <div className="space-y-3 p-5">
+          <h3 className="font-semibold text-slate-900">Recall {prNumber} to correct it?</h3>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600">
+            <li>The request comes back to you to edit. Approvers can&apos;t act on it meanwhile.</li>
+            <li>When you resubmit, approval <b className="text-slate-800">restarts at Level 1</b> so every approver sees the corrected version.</li>
+            <li>Approvals already given and the earlier version stay in the history.</li>
+          </ul>
+          {error && <Alert tone="red">{error}</Alert>}
+          <Field label="What do you need to correct?" required>
+            <Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} placeholder="e.g. Wrong quantity on item 2" />
+          </Field>
+        </div>
+        <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
+          <button type="button" className={buttonClass("secondary")} onClick={() => dialog.current?.close()}>
+            Keep it in approval
+          </button>
+          <Button
+            disabled={pending || reason.trim().length < 3}
+            onClick={() =>
+              start(async () => {
+                const r = await recallAction(requestId, reason);
+                if (r.ok) {
+                  dialog.current?.close();
+                  router.push(`/requests/${requestId}/edit`);
+                } else setError(r.error);
+              })
+            }
+          >
+            {pending && <Loader2 className="h-4 w-4 animate-spin" />} Recall and edit
+          </Button>
+        </div>
+      </dialog>
+    </>
   );
 }

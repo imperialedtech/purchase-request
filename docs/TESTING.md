@@ -7,7 +7,7 @@ To start from a clean test database, drop it manually (e.g. `DROP DATABASE ipram
 recreated on the next run. Never point `TEST_DATABASE_URL` at production; the script refuses to run
 if it equals `DATABASE_URL`.
 
-## Coverage (74 tests)
+## Coverage (79 tests)
 
 **PR (tests/requests.test.ts)** — decimal line/PR totals; totals kept per currency; create draft with
 initiator from the authenticated profile; edit draft with server-side recalculation (client-supplied
@@ -47,6 +47,12 @@ unique numbers**; issued invoices cannot be edited or deleted; paid/void transit
 cannot see or create invoices, viewers can see but not change, other entities are isolated; overdue
 status and outstanding totals; DB rejects inconsistent line totals and issued invoices without a
 number; PDF renders; every user can edit their own name/job title/phone and set or clear a photo.
+
+**Delete & recall (tests/recall.test.ts)** — only the author can delete their own draft (admins
+and others cannot) and the deletion is audited; submitted requests cannot be deleted, only
+cancelled; recall is requestor-only and needs a reason, takes the request out of the approver
+queue and notifies the approver, and resubmission restarts at Level 1 with both versions and
+earlier approvals kept; approved requests cannot be recalled.
 
 ## Manual / browser verification performed
 Sign-in; dashboard with live data and charts; 5-step form with auto-save, attachments (valid upload

@@ -33,6 +33,15 @@ You are notified at each step. Open the request to see the approval timeline and
 - **PDF**: download the PR document at any time after submission; once fully approved it shows all
   three approval records.
 
+## Deleting a draft, recalling a request
+- **Delete draft**: on a draft you wrote, click *Delete draft*. Drafts have no PR number and were
+  never sent for approval, so they can be removed. Submitted requests cannot be deleted; use
+  *Cancel request*, which keeps the record and your reason.
+- **Recall to edit**: while a request is awaiting approval you can click *Recall to edit*, say what
+  you need to correct, make the change and resubmit. Approval then **restarts at Level 1** so every
+  approver sees the corrected version; earlier approvals and the previous version stay in the history.
+  Fully approved requests are locked: cancel and raise a new request instead.
+
 ## For approvers
 **Approvals** lists the requests waiting for you, oldest first (overdue items are flagged). Open a
 request, review items, attachments and history, then choose:

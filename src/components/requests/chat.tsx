@@ -149,6 +149,7 @@ export function RequestChat({ requestId, meId, initial, canPost, placeholder, em
                       <span className="font-medium text-slate-700">{mine ? "You" : m.authorName}</span>
                       {m.role && <span className="rounded bg-slate-100 px-1.5 py-px text-[10px] text-slate-600">{m.role}</span>}
                       {m.kind === "CLARIFICATION_RESPONSE" && <span className="rounded bg-orange-50 px-1.5 py-px text-[10px] text-orange-700">Clarification response</span>}
+                      {m.kind === "RECALLED" && <span className="rounded bg-amber-50 px-1.5 py-px text-[10px] text-amber-700">Recalled for editing</span>}
                     </p>
                   )}
                   <div className={cn("rounded-2xl px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words", mine ? "rounded-br-md bg-brand-600 text-white" : "rounded-bl-md bg-slate-100 text-slate-900")}>{m.body}</div>

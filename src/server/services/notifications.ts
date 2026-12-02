@@ -14,7 +14,8 @@ export type NotifyInput = {
     | "PR_APPROVED"
     | "PR_CANCELLED"
     | "APPROVER_REASSIGNED"
-    | "COMMENT_ADDED";
+    | "COMMENT_ADDED"
+    | "PR_RECALLED";
   title: string;
   body: string;
   requestId?: string;

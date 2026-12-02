@@ -42,6 +42,11 @@ Changing a workflow creates a new version and is audited. **Requests already sub
 routing they were submitted with.**
 
 ## 5. Reassigning an approver
+*Approvals → All pending approvals* lists every pending request with its current stage and approver.
+Click **Assign approver**, choose a person who holds an approver role in that entity (the requestor
+is never offered) and give a reason. The new approver receives an email with a Review & approve
+button; the change and reason are recorded in the audit log and shown to the requestor.
+
 If an approver is absent, or the requester is also the stage approver (self-approval is blocked),
 open the PR and use **Reassign approver** (requires the *approval.reassign* permission). Admins are
 notified automatically when a stage has no eligible approver. Every reassignment is audited.

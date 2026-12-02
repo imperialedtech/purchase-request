@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/", label: "Dashboard", icon: "dashboard" },
     { href: "/requests", label: "Purchase Requests", icon: "requests" },
     ...(canCreate ? [{ href: "/my-requests", label: "My Requests", icon: "mine" } as NavItem] : []),
-    ...(isApprover ? [{ href: "/approvals", label: "Approvals", icon: "approvals", badge: awaiting } as NavItem] : []),
+    ...(isApprover || entitiesWith(actor, "approval.reassign").length ? [{ href: "/approvals", label: "Approvals", icon: "approvals", badge: awaiting || undefined } as NavItem] : []),
     ...(entitiesWith(actor, "invoice.view").length ? [{ href: "/invoices", label: "Invoices", icon: "invoices" } as NavItem] : []),
     { href: "/messages", label: "Messages", icon: "messages", badge: unreadMessages },
     ...(can(actor, "report.view") ? [{ href: "/reports", label: "Reports", icon: "reports" } as NavItem] : []),

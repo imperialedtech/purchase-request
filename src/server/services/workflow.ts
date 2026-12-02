@@ -495,6 +495,7 @@ export async function reassignTx(tx: Tx, actor: Actor, requestId: string, stageI
     body: `${target.name} is now the ${stage.name} approver for ${pr.prNumber}.${stage.state === "ACTIVE" ? " Action is required." : ""}`,
     requestId: pr.id,
     emailLines: [["PR number", pr.prNumber ?? ""], ["Requestor", pr.requesterName], ["Amount", amountText(pr.items)], ["Approval stage", stage.name]],
+    quickApproveFor: stage.state === "ACTIVE" ? [target.id] : [],
   });
   return ids;
 }
@@ -540,3 +541,75 @@ export async function addCommentTx(tx: Tx, actor: Actor, requestId: string, body
   });
 }
 
+
+// ───────────────────────────── delete draft / recall ─────────────────────────────
+
+/**
+ * Deletes the actor's own draft. Drafts have no PR number and no approvals, so nothing of record is
+ * lost; the audit log keeps the creation and deletion entries. Returns attachment storage keys so the
+ * caller can remove the files after the transaction commits. Submitted requests are never deleted
+ * (use Cancel, which keeps the record).
+ */
+export async function deleteDraftTx(tx: Tx, actor: Actor, requestId: string) {
+  await lockRequest(tx, requestId);
+  const pr = await tx.purchaseRequest.findUnique({ where: { id: requestId }, include: { attachments: { select: { storageKey: true } } } });
+  if (!pr || pr.requesterId !== actor.id) throw notFound();
+  if (pr.status !== "DRAFT" || pr.prNumber) throw conflict("Only drafts can be deleted. Submitted requests can be cancelled instead, which keeps the record.");
+  await tx.purchaseRequest.delete({ where: { id: requestId } });
+  await audit(tx, {
+    actor,
+    action: "PR_DRAFT_DELETED",
+    targetType: "PurchaseRequest",
+    targetId: pr.id,
+    entityId: pr.entityId,
+    requestId: pr.id,
+    summary: `Draft "${pr.title}" deleted by ${actor.name}`,
+    before: { title: pr.title, status: pr.status },
+  });
+  return pr.attachments.map((a) => a.storageKey);
+}
+
+/**
+ * The requestor takes back a pending request to correct it. It returns to them for editing and, when
+ * resubmitted, restarts at the first approval stage so every approver sees the corrected version.
+ * Approvals already given stay in the history; fully approved requests cannot be recalled.
+ */
+export async function recallTx(tx: Tx, actor: Actor, requestId: string, reasonRaw: string) {
+  const reason = z.string().trim().min(3, "Say briefly what you need to correct").max(1000).parse(reasonRaw ?? "");
+  await lockRequest(tx, requestId);
+  const pr = await tx.purchaseRequest.findUnique({ where: { id: requestId }, include: { stages: { orderBy: { stageOrder: "asc" } } } });
+  if (!pr || pr.requesterId !== actor.id) throw notFound();
+  if (!(PENDING as readonly string[]).includes(pr.status)) throw conflict(pr.status === "APPROVED" ? "Approved requests are locked. Cancel it and raise a new request instead." : "Only requests awaiting approval can be recalled");
+  const active = pr.stages.find((s) => s.state === "ACTIVE");
+  const first = pr.stages[0]?.stageOrder ?? 1;
+  await tx.purchaseRequestStage.updateMany({ where: { requestId, state: "ACTIVE" }, data: { state: "WAITING", activatedAt: null } });
+  await tx.purchaseRequest.update({ where: { id: requestId }, data: { status: "RETURNED", currentStageOrder: null, returnedFromStage: first } });
+  await tx.purchaseRequestComment.create({ data: { requestId, authorId: actor.id, authorName: actor.name, kind: "RECALLED", body: `Recalled for editing: ${reason}` } });
+  await audit(tx, {
+    actor,
+    action: "PR_RECALLED",
+    targetType: "PurchaseRequest",
+    targetId: pr.id,
+    entityId: pr.entityId,
+    requestId: pr.id,
+    prNumber: pr.prNumber,
+    summary: `${pr.prNumber} recalled by ${actor.name} for editing`,
+    before: { status: pr.status },
+    after: { status: "RETURNED" },
+    metadata: { reason, activeStage: active?.name ?? null },
+  });
+  const recipients = active ? (await stageApproverIds(tx, pr.entityId, active)).filter((id) => id !== actor.id) : [];
+  return notify(tx, {
+    userIds: recipients,
+    type: "PR_RECALLED",
+    title: `${pr.prNumber} recalled by the requestor`,
+    body: `${actor.name} recalled "${pr.title}" to correct it. No action is needed from you now; it will come back for approval when resubmitted.`,
+    requestId: pr.id,
+    emailLines: [["PR number", pr.prNumber ?? ""], ["Reason", reason]],
+  });
+}
+
+/** True when a RETURNED request was recalled by its requestor rather than returned by an approver. */
+export function wasRecalled(pr: { status: string; stages: { state: string }[] }) {
+  return pr.status === "RETURNED" && !pr.stages.some((s) => s.state === "RETURNED");
+}

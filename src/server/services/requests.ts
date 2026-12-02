@@ -214,8 +214,12 @@ export async function getRequestForActor(db: DB, actor: Actor, id: string) {
   const caps = {
     canEdit: isRequester && (EDITABLE_STATUSES as readonly string[]).includes(pr.status),
     canSubmit: isRequester && (EDITABLE_STATUSES as readonly string[]).includes(pr.status),
+    // drafts are deleted rather than cancelled; submitted requests are cancelled (record kept)
     canCancel:
-      !["APPROVED", "REJECTED", "CANCELLED"].includes(pr.status) && (isRequester || can(actor, "pr.cancel_any", pr.entityId)),
+      !["DRAFT", "APPROVED", "REJECTED", "CANCELLED"].includes(pr.status) && (isRequester || can(actor, "pr.cancel_any", pr.entityId)),
+    canDeleteDraft: isRequester && pr.status === "DRAFT" && !pr.prNumber,
+    // the requestor may take back a pending request to correct it; approval then restarts at Level 1
+    canRecall: isRequester && isPending,
     canAct: Boolean(isPending && activeStage && !selfBlocked && isStageApprover(actor, pr.entityId, activeStage)),
     selfApprovalBlocked: Boolean(isPending && activeStage && selfBlocked && isStageApprover(actor, pr.entityId, activeStage)),
     canReassign: isPending && can(actor, "approval.reassign", pr.entityId),
