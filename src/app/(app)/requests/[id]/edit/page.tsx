@@ -4,14 +4,15 @@ import { requireActor } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { getFormOptions, getRequestForActor } from "@/server/services/requests";
 import { RequestForm } from "@/components/requests/request-form";
-import { PageHeader } from "@/components/ui";
+import { Alert, PageHeader } from "@/components/ui";
 import { MAX_UPLOAD_BYTES } from "@/server/services/attachments";
 import { AppError } from "@/server/errors";
 
 export const metadata = { title: "Edit purchase request" };
 
-export default async function EditRequestPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditRequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ copied?: string; note?: string }> }) {
   const { id } = await params;
+  const sp = await searchParams;
   const actor = await requireActor();
   let data;
   try {
@@ -28,6 +29,12 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
   const isDraft = pr.status === "DRAFT";
   return (
     <>
+      {sp.copied === "1" && isDraft && (
+        <Alert tone="green" title="Copy created as a new draft" className="mb-4">
+          Review the details, add any quotes or attachments, and submit when ready. It gets its own PR number on submission.
+          {sp.note ? <span className="mt-1 block font-medium">{sp.note.slice(0, 300)}</span> : null}
+        </Alert>
+      )}
       <PageHeader
         title={pr.prNumber ? `Edit ${pr.prNumber}` : "Edit draft"}
         description={

@@ -613,3 +613,51 @@ export async function recallTx(tx: Tx, actor: Actor, requestId: string, reasonRa
 export function wasRecalled(pr: { status: string; stages: { state: string }[] }) {
   return pr.status === "RETURNED" && !pr.stages.some((s) => s.state === "RETURNED");
 }
+
+// ───────────────────────────── duplicate ─────────────────────────────
+
+/**
+ * Creates a new draft owned by the actor from any request they can see (draft, pending, approved,
+ * rejected or cancelled). Copies title, category, justification and line items; never the PR number,
+ * approvals, discussion or attachments. Payment details are copied only from the actor's own request.
+ * A category or currency that is no longer enabled is left for the user to choose again.
+ */
+export async function duplicateRequestTx(tx: Tx, actor: Actor, sourceId: string, visibleWhere: Prisma.PurchaseRequestWhereInput) {
+  const src = await tx.purchaseRequest.findFirst({
+    where: { AND: [{ id: sourceId }, visibleWhere] },
+    include: { items: { orderBy: { lineNo: "asc" } }, category: { select: { id: true, isActive: true, entityId: true } }, entity: true },
+  });
+  if (!src) throw notFound();
+  if (!can(actor, "pr.create", src.entityId)) throw forbidden("You cannot create purchase requests in this entity");
+  const allowed = new Set(src.entity.allowedCurrencies);
+  const items = src.items.map((i) => ({
+    description: i.description,
+    specifications: i.specifications ?? "",
+    quantity: i.quantity.toString(),
+    currency: allowed.has(i.currency) ? i.currency : src.entity.defaultCurrency,
+    unitPrice: i.unitPrice.toFixed(2),
+  }));
+  // a single-currency entity cannot hold mixed currencies; fall back to the default for all lines
+  if (src.entity.currencyMode === "SINGLE" && new Set(items.map((i) => i.currency)).size > 1) for (const i of items) i.currency = src.entity.defaultCurrency;
+  const base = src.title.replace(/\s*\(copy\)$/i, "");
+  const copy = await saveDraftTx(tx, actor, {
+    entityId: src.entityId,
+    title: `${base.slice(0, 193)} (copy)`,
+    categoryId: src.category && src.category.isActive && src.category.entityId === src.entityId ? src.category.id : null,
+    comments: src.comments,
+    paymentDetails: src.requesterId === actor.id ? (src.paymentDetails ?? "") : "",
+    items,
+  });
+  await audit(tx, {
+    actor,
+    action: "PR_DUPLICATED",
+    targetType: "PurchaseRequest",
+    targetId: copy.id,
+    entityId: copy.entityId,
+    requestId: copy.id,
+    summary: `Draft created by duplicating ${src.prNumber ?? `draft "${src.title}"`}`,
+    metadata: { sourceId: src.id, sourcePrNumber: src.prNumber },
+  });
+  const changedCurrency = items.some((it, n) => it.currency !== src.items[n]!.currency);
+  return { id: copy.id, categoryDropped: Boolean(src.categoryId) && !copy.categoryId, changedCurrency };
+}

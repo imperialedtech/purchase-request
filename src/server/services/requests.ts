@@ -220,6 +220,8 @@ export async function getRequestForActor(db: DB, actor: Actor, id: string) {
     canDeleteDraft: isRequester && pr.status === "DRAFT" && !pr.prNumber,
     // the requestor may take back a pending request to correct it; approval then restarts at Level 1
     canRecall: isRequester && isPending,
+    // anyone who may raise requests in this entity can start a new draft from this one
+    canDuplicate: can(actor, "pr.create", pr.entityId),
     canAct: Boolean(isPending && activeStage && !selfBlocked && isStageApprover(actor, pr.entityId, activeStage)),
     selfApprovalBlocked: Boolean(isPending && activeStage && selfBlocked && isStageApprover(actor, pr.entityId, activeStage)),
     canReassign: isPending && can(actor, "approval.reassign", pr.entityId),
@@ -343,6 +345,7 @@ export async function listRequests(db: DB, actor: Actor, f: RequestFilters) {
       title: r.title,
       requesterName: r.requesterName,
       departmentName: r.departmentName,
+      entityId: r.entityId,
       entityCode: r.entity.code,
       categoryName: r.category?.name ?? null,
       totals: totalsByCurrency(r.items.map((i) => ({ currency: i.currency, quantity: i.quantity.toString(), unitPrice: i.unitPrice.toString() }))),

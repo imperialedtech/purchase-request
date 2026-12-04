@@ -33,6 +33,14 @@ You are notified at each step. Open the request to see the approval timeline and
 - **PDF**: download the PR document at any time after submission; once fully approved it shows all
   three approval records.
 
+## Duplicating a request
+Click **Duplicate** on any request you can open (a draft, or one that is pending, approved, rejected or
+cancelled), or the copy icon at the end of its row in *My Requests* / *Purchase Requests*. A new draft
+opens with the same title (marked "(copy)"), category, justification and line items, in your name.
+It gets its own PR number when you submit it. Not copied: the PR number, approvals, discussion and
+attachments (add current quotes again). Payment details are copied only from your own requests. If the
+original category or a currency has since been switched off, you are asked to check it before submitting.
+
 ## Deleting a draft, recalling a request
 - **Delete draft**: on a draft you wrote, click *Delete draft*. Drafts have no PR number and were
   never sent for approval, so they can be removed. Submitted requests cannot be deleted; use

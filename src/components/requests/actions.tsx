@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2, MessageSquareWarning, XCircle, Ban, UserCog, Trash2, Undo2 } from "lucide-react";
+import { CheckCircle2, Loader2, MessageSquareWarning, XCircle, Ban, UserCog, Trash2, Undo2, Copy } from "lucide-react";
 import { Alert, Button, Field, Select, Textarea, buttonClass } from "@/components/ui";
-import { cancelAction, decideAction, deleteDraftAction, reassignAction, recallAction } from "@/app/actions/requests";
+import { cancelAction, decideAction, deleteDraftAction, duplicateAction, reassignAction, recallAction } from "@/app/actions/requests";
 
 type Decision = "APPROVED" | "REJECTED" | "CLARIFICATION_REQUESTED";
 
@@ -274,5 +274,33 @@ export function RecallButton({ requestId, prNumber }: { requestId: string; prNum
         </div>
       </dialog>
     </>
+  );
+}
+
+/** Makes a new draft from this request and opens it for editing. */
+export function DuplicateButton({ requestId, compact }: { requestId: string; compact?: boolean }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const run = () =>
+    start(async () => {
+      setError(null);
+      const r = await duplicateAction(requestId);
+      if (r.ok) router.push(`/requests/${r.data!.id}/edit?copied=1${r.data!.note ? `&note=${encodeURIComponent(r.data!.note)}` : ""}`);
+      else setError(r.error);
+    });
+  if (compact)
+    return (
+      <button type="button" onClick={run} disabled={pending} title={error ?? "Duplicate as a new draft"} aria-label="Duplicate as a new draft" className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50">
+        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className={error ? "h-4 w-4 text-red-600" : "h-4 w-4"} />}
+      </button>
+    );
+  return (
+    <span className="inline-flex flex-col">
+      <Button variant="secondary" onClick={run} disabled={pending} title="Create a new draft with the same details">
+        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />} Duplicate
+      </Button>
+      {error && <span className="mt-1 text-xs text-red-600">{error}</span>}
+    </span>
   );
 }

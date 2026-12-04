@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { getRequestForActor } from "@/server/services/requests";
 import { AppError } from "@/server/errors";
 import { Alert, Badge, Card, CardHeader, LinkButton, StatusBadge, Table, Td, Th } from "@/components/ui";
-import { ApprovalPanel, CancelRequestButton, DeleteDraftButton, RecallButton, ReassignForm } from "@/components/requests/actions";
+import { ApprovalPanel, CancelRequestButton, DeleteDraftButton, DuplicateButton, RecallButton, ReassignForm } from "@/components/requests/actions";
 import { wasRecalled } from "@/server/services/workflow";
 import { RequestChat } from "@/components/requests/chat";
 import { RequestUnavailable } from "@/components/requests/request-unavailable";
@@ -109,6 +109,7 @@ export default async function RequestDetailPage({ params, searchParams }: { para
               <Download className="h-4 w-4" /> {pr.status === "APPROVED" ? "Approved PR (PDF)" : "PDF"}
             </a>
           )}
+          {caps.canDuplicate && <DuplicateButton requestId={pr.id} />}
           {caps.canRecall && <RecallButton requestId={pr.id} prNumber={pr.prNumber} />}
           {caps.canDeleteDraft && <DeleteDraftButton requestId={pr.id} />}
           {caps.canCancel && <CancelRequestButton requestId={pr.id} />}

@@ -7,7 +7,7 @@ To start from a clean test database, drop it manually (e.g. `DROP DATABASE ipram
 recreated on the next run. Never point `TEST_DATABASE_URL` at production; the script refuses to run
 if it equals `DATABASE_URL`.
 
-## Coverage (79 tests)
+## Coverage (84 tests)
 
 **PR (tests/requests.test.ts)** — decimal line/PR totals; totals kept per currency; create draft with
 initiator from the authenticated profile; edit draft with server-side recalculation (client-supplied
@@ -53,6 +53,12 @@ and others cannot) and the deletion is audited; submitted requests cannot be del
 cancelled; recall is requestor-only and needs a reason, takes the request out of the approver
 queue and notifies the approver, and resubmission restarts at Level 1 with both versions and
 earlier approvals kept; approved requests cannot be recalled.
+
+**Duplicate (tests/duplicate.test.ts)** — a draft copies into a new draft with identical items and no
+stacked "(copy)" suffix; an approved request copies without PR number, approvals, stages, discussion
+or attachments and the duplication is audited; the copy belongs to whoever duplicates it and another
+person's payment details are not copied; other people's drafts cannot be copied and users without
+`pr.create` cannot duplicate; a switched-off category is left empty.
 
 ## Manual / browser verification performed
 Sign-in; dashboard with live data and charts; 5-step form with auto-save, attachments (valid upload

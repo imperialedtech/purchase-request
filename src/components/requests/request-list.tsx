@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, FolderOpen, Filter } from "lucide-react";
-import type { Actor } from "@/server/auth/actor";
+import { entitiesWith, type Actor } from "@/server/auth/actor";
+import { DuplicateButton } from "@/components/requests/actions";
 import { db } from "@/server/db";
 import { listRequests, type RequestFilters } from "@/server/services/requests";
 import { Card, EmptyState, Input, LinkButton, Select, StatusBadge, Table, Td, Th, buttonClass } from "@/components/ui";
@@ -11,6 +12,7 @@ import { fmtDate, fmtDateTime } from "@/lib/utils";
 type SP = Record<string, string | undefined>;
 
 export async function RequestList({ actor, sp, basePath, mine }: { actor: Actor; sp: SP; basePath: string; mine?: boolean }) {
+  const canCopy = entitiesWith(actor, "pr.create");
   const filters: RequestFilters = {
     q: sp.q,
     requester: sp.requester,
@@ -151,6 +153,7 @@ export async function RequestList({ actor, sp, basePath, mine }: { actor: Actor;
                     <Th>Current approver</Th>
                     {sortLink("submitted", "Submitted")}
                     {sortLink("updated", "Updated")}
+                    {canCopy.length > 0 && <Th className="w-10"><span className="sr-only">Actions</span></Th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -186,6 +189,7 @@ export async function RequestList({ actor, sp, basePath, mine }: { actor: Actor;
                       <Td className="text-xs">{r.currentApprover ? <>{r.currentApprover}<p className="text-slate-400">{r.currentStage}</p></> : "—"}</Td>
                       <Td className="text-xs whitespace-nowrap">{fmtDate(r.submittedAt)}</Td>
                       <Td className="text-xs whitespace-nowrap">{fmtDateTime(r.updatedAt)}</Td>
+                      {canCopy.length > 0 && <Td className="py-2">{canCopy.includes(r.entityId) && <DuplicateButton requestId={r.id} compact />}</Td>}
                     </tr>
                   ))}
                 </tbody>
